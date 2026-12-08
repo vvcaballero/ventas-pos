@@ -1,4 +1,3 @@
-
 package com.pos.ventas.service;
 
 import com.pos.ventas.entity.PermisoRol;
@@ -64,6 +63,18 @@ public class PermisoRolServiceImpl implements PermisoRolService {
 
         actual.setConfiguracionVer(p.getConfiguracionVer());
         actual.setConfiguracionEditar(p.getConfiguracionEditar());
+
+        // Permisos de sucursales: solo se cambian si vienen en el JSON.
+        // Así, un Angular que todavía no los manda no los deja en falso por accidente.
+        if (p.getSucursalesVer() != null) {
+            actual.setSucursalesVer(p.getSucursalesVer());
+        }
+        if (p.getSucursalesCrear() != null) {
+            actual.setSucursalesCrear(p.getSucursalesCrear());
+        }
+        if (p.getSucursalesEditar() != null) {
+            actual.setSucursalesEditar(p.getSucursalesEditar());
+        }
 
         return permisoRolRepository.save(actual);
     }

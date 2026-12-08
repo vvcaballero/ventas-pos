@@ -8,5 +8,5 @@ public interface ClienteService {
     ResponseDTO buscarPorId(Long id);
     ResponseDTO insertarCliente(Cliente request);
     ResponseDTO actualizarCliente(Long id, Cliente request);
-    ResponseDTO eliminarLogicoCliente(Long id);
+    ResponseDTO eliminarCliente(Long id);
 }

@@ -1,6 +1,6 @@
-
 package com.pos.ventas.controller;
 
+import com.pos.ventas.dto.CambiarSucursalRequestDTO;
 import com.pos.ventas.dto.LoginRequestDTO;
 import com.pos.ventas.dto.ResponseDTO;
 import com.pos.ventas.security.RsaEncryptionService;
@@ -76,6 +76,23 @@ public class AuthController {
         if (response.getBody() == null) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
+                    .body(response);
+        }
+
+        return ResponseEntity.ok(response);
+    }
+
+    // Cambiar de sucursal activa: devuelve un token nuevo (requiere token vigente)
+    @PostMapping("/cambiar-sucursal")
+    public ResponseEntity<ResponseDTO> cambiarSucursal(
+            @RequestBody CambiarSucursalRequestDTO request) {
+
+        ResponseDTO response = authService.cambiarSucursal(
+                request == null ? null : request.getIdSucursal());
+
+        if (response.getBody() == null) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
                     .body(response);
         }
 

@@ -9,6 +9,7 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import javax.persistence.Column;
 
 @Entity
 @Getter
@@ -43,6 +44,10 @@ public class PedidoCliente {
 
     @Column(name = "fecha_conversion")
     private LocalDateTime fechaConversion;
+
+    @Column(name = "id_sucursal", nullable = false)
+    private Long idSucursal;
+
 
     @OneToMany(
             mappedBy = "pedido",

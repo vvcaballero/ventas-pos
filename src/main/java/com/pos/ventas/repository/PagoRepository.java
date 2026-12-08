@@ -12,9 +12,9 @@ import java.util.List;
 
 public interface PagoRepository extends JpaRepository<Pago, Long> {
 
+    // Método anterior: se conserva.
     List<Pago> findByIdVenta(Long idVenta);
 
-    // Ingresos agrupados por método de pago.
     @Query("SELECT new com.pos.ventas.dto.MetodoPagoDTO(" +
             "p.metodoPago, COALESCE(SUM(p.monto), 0), COUNT(p.idPago)) " +
             "FROM Pago p, Venta v " +
@@ -25,6 +25,26 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
             "GROUP BY p.metodoPago " +
             "ORDER BY SUM(p.monto) DESC")
     List<MetodoPagoDTO> obtenerTotalesPorMetodoPago(
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fin") LocalDateTime fin
+    );
+
+    // =====================================================
+    // CONSULTA POR SUCURSAL
+    // =====================================================
+
+    @Query("SELECT new com.pos.ventas.dto.MetodoPagoDTO(" +
+            "p.metodoPago, COALESCE(SUM(p.monto), 0), COUNT(p.idPago)) " +
+            "FROM Pago p, Venta v " +
+            "WHERE p.idVenta = v.idVenta " +
+            "AND v.idSucursal = :idSucursal " +
+            "AND v.estado = 'PAGADA' " +
+            "AND v.fechaVenta >= :inicio " +
+            "AND v.fechaVenta < :fin " +
+            "GROUP BY p.metodoPago " +
+            "ORDER BY SUM(p.monto) DESC")
+    List<MetodoPagoDTO> obtenerTotalesPorMetodoPagoPorSucursal(
+            @Param("idSucursal") Long idSucursal,
             @Param("inicio") LocalDateTime inicio,
             @Param("fin") LocalDateTime fin
     );

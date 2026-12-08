@@ -58,7 +58,7 @@ public class PedidoClienteController {
             @PathVariable Long idPedido,
             @PathVariable Long idDetalle,
             @RequestBody RegistrarProductoPedidoDTO request
-    ) {
+     ) {
         return pedidoService.convertirProducto(
                 idPedido,
                 idDetalle,
