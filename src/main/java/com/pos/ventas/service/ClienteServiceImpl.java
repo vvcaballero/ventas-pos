@@ -95,21 +95,20 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     @Override
-    public ResponseDTO eliminarLogicoCliente(Long id) {
+    public ResponseDTO eliminarCliente(Long id) {
         ResponseDTO response = new ResponseDTO();
         try {
             Optional<Cliente> existente = clienteRepository.findById(id);
             if (existente.isPresent()) {
-                Cliente cli = existente.get();
-                cli.setActivo(false);
+                clienteRepository.deleteById(id);   // devuelve void
                 response.setMensaje("OK");
-                response.setBody(clienteRepository.save(cli));
+                response.setBody(null);             // ya no hay nada que devolver
             } else {
                 response.setMensaje("Cliente no encontrado con ID: " + id);
                 response.setBody(null);
             }
         } catch (Exception e) {
-            response.setMensaje("Error al realizar el borrado lógico: " + e.getMessage());
+            response.setMensaje("Error al eliminar el cliente: " + e.getMessage());
             response.setBody(null);
         }
         return response;

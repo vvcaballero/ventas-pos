@@ -2,10 +2,15 @@ package com.pos.ventas.service;
 
 import com.pos.ventas.dto.ResponseDTO;
 import com.pos.ventas.entity.Usuario;
+import com.pos.ventas.entity.UsuarioSucursal;
 import com.pos.ventas.repository.UsuarioRepository;
+import com.pos.ventas.repository.UsuarioSucursalRepository;
+import com.pos.ventas.security.ContextoSesion;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.util.Arrays;
 import java.util.List;
@@ -14,10 +19,13 @@ import java.util.Optional;
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
 
-    private static final List<String> ROLES_VALIDOS = Arrays.asList("ADMIN", "CAJERO");
+    private static final List<String> ROLES_VALIDOS = Arrays.asList("ADMIN", "ENCARGADO", "CAJERO");
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private UsuarioSucursalRepository usuarioSucursalRepository;
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -54,6 +62,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     @Override
+    @Transactional
     public ResponseDTO insertarUsuario(Usuario request) {
         ResponseDTO response = new ResponseDTO();
         try {
@@ -78,9 +87,23 @@ public class UsuarioServiceImpl implements UsuarioService {
             if (request.getActivo() == null) {
                 request.setActivo(true);
             }
+            Usuario guardado = usuarioRepository.save(request);
+
+            // Un usuario nuevo queda asignado a la sucursal activa de quien lo crea
+            // (así puede iniciar sesión). Las demás se asignan en /api/sucursales/usuario/{id}.
+            // El ADMIN no lo necesita: accede a todas.
+            if (!"ADMIN".equals(guardado.getRol())) {
+                UsuarioSucursal asignacion = new UsuarioSucursal();
+                asignacion.setIdUsuario(guardado.getIdUsuario());
+                asignacion.setIdSucursal(ContextoSesion.idSucursal());
+                asignacion.setEsPredeterminada(true);
+                usuarioSucursalRepository.save(asignacion);
+            }
+
             response.setMensaje("OK");
-            response.setBody(usuarioRepository.save(request));
+            response.setBody(guardado);
         } catch (Exception e) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             response.setMensaje("Error al insertar usuario: " + e.getMessage());
             response.setBody(null);
         }

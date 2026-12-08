@@ -31,12 +31,14 @@ public class JwtUtil {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generarToken(Usuario usuario) {
+    /** El token lleva la sucursal activa del usuario (claim "idSucursal"). */
+    public String generarToken(Usuario usuario, Long idSucursal) {
         long ahora = System.currentTimeMillis();
         return Jwts.builder()
                 .setSubject(usuario.getUsername())
                 .claim("idUsuario", usuario.getIdUsuario())
                 .claim("rol", usuario.getRol())
+                .claim("idSucursal", idSucursal)
                 .setIssuedAt(new Date(ahora))
                 .setExpiration(new Date(ahora + expirationMs))
                 .signWith(key, SignatureAlgorithm.HS256)

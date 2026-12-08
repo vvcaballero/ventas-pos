@@ -36,6 +36,6 @@ public class ClienteController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<ResponseDTO> eliminarLogico(@PathVariable Long id) {
-        return ResponseEntity.ok(clienteService.eliminarLogicoCliente(id));
+        return ResponseEntity.ok(clienteService.eliminarCliente(id));
     }
 }

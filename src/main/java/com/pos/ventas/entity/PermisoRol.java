@@ -1,4 +1,3 @@
-
 package com.pos.ventas.entity;
 
 import lombok.AllArgsConstructor;
@@ -94,4 +93,15 @@ public class PermisoRol {
 
     @Column(name = "configuracion_editar", nullable = false)
     private Boolean configuracionEditar = false;
+
+    // NUEVOS (multi-sucursal). Sin valor por defecto a propósito: si el JSON que
+    // manda Angular no los trae, quedan en null y NO se pisan los valores guardados.
+    @Column(name = "sucursales_ver")
+    private Boolean sucursalesVer;
+
+    @Column(name = "sucursales_crear")
+    private Boolean sucursalesCrear;
+
+    @Column(name = "sucursales_editar")
+    private Boolean sucursalesEditar;
 }

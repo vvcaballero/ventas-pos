@@ -9,6 +9,7 @@ import com.pos.ventas.repository.MovimientoInventarioRepository;
 import com.pos.ventas.repository.PagoRepository;
 import com.pos.ventas.repository.ProductoRepository;
 import com.pos.ventas.repository.VentaRepository;
+import com.pos.ventas.security.ContextoSesion;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
@@ -46,7 +47,10 @@ public class ReporteServiceImpl implements ReporteService {
     // MÉTODOS AUXILIARES
     // =====================================================
 
-    private ResponseDTO ejecutar(Supplier<Object> operacion, String mensajeError) {
+    private ResponseDTO ejecutar(
+            Supplier<Object> operacion,
+            String mensajeError
+    ) {
 
         ResponseDTO response = new ResponseDTO();
 
@@ -94,18 +98,24 @@ public class ReporteServiceImpl implements ReporteService {
     // VENTAS DEL DÍA
     // =====================================================
 
-    private Map<String, Object> calcularVentasDelDia() {
+    private Map<String, Object> calcularVentasDelDia(Long idSucursal) {
 
         LocalDateTime inicio = LocalDate.now().atStartOfDay();
         LocalDateTime fin = inicio.plusDays(1);
 
         long cantidad = ventaRepository
-                .findByEstadoAndFechaVentaGreaterThanEqualAndFechaVentaLessThanOrderByFechaVentaAsc(
-                        "PAGADA", inicio, fin
+                .findByIdSucursalAndEstadoAndFechaVentaGreaterThanEqualAndFechaVentaLessThanOrderByFechaVentaAsc(
+                        idSucursal,
+                        "PAGADA",
+                        inicio,
+                        fin
                 ).size();
 
-        BigDecimal total = ventaRepository.sumTotalPorRango(
-                "PAGADA", inicio, fin
+        BigDecimal total = ventaRepository.sumTotalPorRangoSucursal(
+                idSucursal,
+                "PAGADA",
+                inicio,
+                fin
         );
 
         Map<String, Object> data = new LinkedHashMap<>();
@@ -125,27 +135,56 @@ public class ReporteServiceImpl implements ReporteService {
 
         return ejecutar(() -> {
 
+            Long idSucursal = ContextoSesion.idSucursal();
+
             Map<String, Object> data = new LinkedHashMap<>();
 
-            data.put("ventasDelDia", calcularVentasDelDia());
+            data.put(
+                    "ventasDelDia",
+                    calcularVentasDelDia(idSucursal)
+            );
 
-            data.put("productosRegistrados",
-                    productoRepository.countByActivoTrue());
+            data.put(
+                    "productosRegistrados",
+                    productoRepository.contarProductosPorSucursal(idSucursal)
+            );
 
-            data.put("ventasRealizadas",
-                    ventaRepository.countByEstado("PAGADA"));
+            data.put(
+                    "ventasRealizadas",
+                    ventaRepository.countByIdSucursalAndEstado(
+                            idSucursal,
+                            "PAGADA"
+                    )
+            );
 
-            data.put("productosStockBajo",
-                    productoRepository.findStockBajo());
+            data.put(
+                    "productosStockBajo",
+                    productoRepository.findStockBajoPorSucursal(idSucursal)
+            );
 
-            data.put("ultimasVentas",
-                    ventaRepository.findUltimasVentas(PageRequest.of(0, 5)));
+            data.put(
+                    "ultimasVentas",
+                    ventaRepository.findUltimasVentasPorSucursal(
+                            idSucursal,
+                            PageRequest.of(0, 5)
+                    )
+            );
 
-            data.put("productosMasVendidos",
-                    detalleVentaRepository.findMasVendidos(PageRequest.of(0, 5)));
+            data.put(
+                    "productosMasVendidos",
+                    detalleVentaRepository.findMasVendidosPorSucursal(
+                            idSucursal,
+                            PageRequest.of(0, 5)
+                    )
+            );
 
-            data.put("movimientosRecientes",
-                    movimientoRepository.findRecientes(PageRequest.of(0, 10)));
+            data.put(
+                    "movimientosRecientes",
+                    movimientoRepository.findRecientesPorSucursal(
+                            idSucursal,
+                            PageRequest.of(0, 10)
+                    )
+            );
 
             return data;
 
@@ -160,7 +199,7 @@ public class ReporteServiceImpl implements ReporteService {
     public ResponseDTO ventasDelDia() {
 
         return ejecutar(
-                () -> calcularVentasDelDia(),
+                () -> calcularVentasDelDia(ContextoSesion.idSucursal()),
                 "Error al calcular ventas del día"
         );
     }
@@ -173,7 +212,9 @@ public class ReporteServiceImpl implements ReporteService {
     public ResponseDTO productosStockBajo() {
 
         return ejecutar(
-                () -> productoRepository.findStockBajo(),
+                () -> productoRepository.findStockBajoPorSucursal(
+                        ContextoSesion.idSucursal()
+                ),
                 "Error al consultar stock bajo"
         );
     }
@@ -186,7 +227,8 @@ public class ReporteServiceImpl implements ReporteService {
     public ResponseDTO productosMasVendidos(int limite) {
 
         return ejecutar(
-                () -> detalleVentaRepository.findMasVendidos(
+                () -> detalleVentaRepository.findMasVendidosPorSucursal(
+                        ContextoSesion.idSucursal(),
                         PageRequest.of(0, ajustarLimite(limite, 5))
                 ),
                 "Error al consultar productos más vendidos"
@@ -201,7 +243,8 @@ public class ReporteServiceImpl implements ReporteService {
     public ResponseDTO ultimasVentas(int limite) {
 
         return ejecutar(
-                () -> ventaRepository.findUltimasVentas(
+                () -> ventaRepository.findUltimasVentasPorSucursal(
+                        ContextoSesion.idSucursal(),
                         PageRequest.of(0, ajustarLimite(limite, 5))
                 ),
                 "Error al consultar últimas ventas"
@@ -216,7 +259,8 @@ public class ReporteServiceImpl implements ReporteService {
     public ResponseDTO movimientosRecientes(int limite) {
 
         return ejecutar(
-                () -> movimientoRepository.findRecientes(
+                () -> movimientoRepository.findRecientesPorSucursal(
+                        ContextoSesion.idSucursal(),
                         PageRequest.of(0, ajustarLimite(limite, 10))
                 ),
                 "Error al consultar movimientos recientes"
@@ -228,13 +272,19 @@ public class ReporteServiceImpl implements ReporteService {
     // =====================================================
 
     @Override
-    public ResponseDTO resumenPeriodo(LocalDate desde, LocalDate hasta) {
+    public ResponseDTO resumenPeriodo(
+            LocalDate desde,
+            LocalDate hasta
+    ) {
 
         return ejecutar(() -> {
 
             validarFechas(desde, hasta);
 
-            return ventaRepository.obtenerResumenPeriodo(
+            Long idSucursal = ContextoSesion.idSucursal();
+
+            return ventaRepository.obtenerResumenPeriodoPorSucursal(
+                    idSucursal,
                     obtenerInicio(desde),
                     obtenerFin(hasta)
             );
@@ -247,15 +297,21 @@ public class ReporteServiceImpl implements ReporteService {
     // =====================================================
 
     @Override
-    public ResponseDTO ventasDiarias(LocalDate desde, LocalDate hasta) {
+    public ResponseDTO ventasDiarias(
+            LocalDate desde,
+            LocalDate hasta
+    ) {
 
         return ejecutar(() -> {
 
             validarFechas(desde, hasta);
 
+            Long idSucursal = ContextoSesion.idSucursal();
+
             List<Venta> ventas =
                     ventaRepository
-                            .findByEstadoAndFechaVentaGreaterThanEqualAndFechaVentaLessThanOrderByFechaVentaAsc(
+                            .findByIdSucursalAndEstadoAndFechaVentaGreaterThanEqualAndFechaVentaLessThanOrderByFechaVentaAsc(
+                                    idSucursal,
                                     "PAGADA",
                                     obtenerInicio(desde),
                                     obtenerFin(hasta)
@@ -297,13 +353,19 @@ public class ReporteServiceImpl implements ReporteService {
     // =====================================================
 
     @Override
-    public ResponseDTO ventasPorUsuario(LocalDate desde, LocalDate hasta) {
+    public ResponseDTO ventasPorUsuario(
+            LocalDate desde,
+            LocalDate hasta
+    ) {
 
         return ejecutar(() -> {
 
             validarFechas(desde, hasta);
 
-            return ventaRepository.obtenerVentasPorUsuario(
+            Long idSucursal = ContextoSesion.idSucursal();
+
+            return ventaRepository.obtenerVentasPorUsuarioPorSucursal(
+                    idSucursal,
                     obtenerInicio(desde),
                     obtenerFin(hasta)
             );
@@ -316,13 +378,19 @@ public class ReporteServiceImpl implements ReporteService {
     // =====================================================
 
     @Override
-    public ResponseDTO ventasPorCliente(LocalDate desde, LocalDate hasta) {
+    public ResponseDTO ventasPorCliente(
+            LocalDate desde,
+            LocalDate hasta
+    ) {
 
         return ejecutar(() -> {
 
             validarFechas(desde, hasta);
 
-            return ventaRepository.obtenerVentasPorCliente(
+            Long idSucursal = ContextoSesion.idSucursal();
+
+            return ventaRepository.obtenerVentasPorClientePorSucursal(
+                    idSucursal,
                     obtenerInicio(desde),
                     obtenerFin(hasta)
             );
@@ -335,13 +403,19 @@ public class ReporteServiceImpl implements ReporteService {
     // =====================================================
 
     @Override
-    public ResponseDTO metodosPago(LocalDate desde, LocalDate hasta) {
+    public ResponseDTO metodosPago(
+            LocalDate desde,
+            LocalDate hasta
+    ) {
 
         return ejecutar(() -> {
 
             validarFechas(desde, hasta);
 
-            return pagoRepository.obtenerTotalesPorMetodoPago(
+            Long idSucursal = ContextoSesion.idSucursal();
+
+            return pagoRepository.obtenerTotalesPorMetodoPagoPorSucursal(
+                    idSucursal,
                     obtenerInicio(desde),
                     obtenerFin(hasta)
             );
@@ -364,7 +438,10 @@ public class ReporteServiceImpl implements ReporteService {
 
             validarFechas(desde, hasta);
 
-            return detalleVentaRepository.findMasVendidosPorPeriodo(
+            Long idSucursal = ContextoSesion.idSucursal();
+
+            return detalleVentaRepository.findMasVendidosPorPeriodoYSucursal(
+                    idSucursal,
                     obtenerInicio(desde),
                     obtenerFin(hasta),
                     PageRequest.of(0, ajustarLimite(limite, 5))
